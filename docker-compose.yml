@@ -1,0 +1,50 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    ports:
+      - "${REPOGYM_API_BIND:-127.0.0.1}:8000:8000"
+    environment:
+      REPOGYM_DATABASE_URL: sqlite:////app/data/repogym.db
+      REPOGYM_REPOSITORY_ROOT: /app/data/repositories
+      REPOGYM_CORS_ORIGINS: '${REPOGYM_CORS_ORIGINS:-["http://localhost:3000"]}'
+      REPOGYM_MAX_ZIP_BYTES: ${REPOGYM_MAX_ZIP_BYTES:-31457280}
+      REPOGYM_MAX_EXTRACT_BYTES: ${REPOGYM_MAX_EXTRACT_BYTES:-104857600}
+      REPOGYM_MAX_FILES: ${REPOGYM_MAX_FILES:-5000}
+      REPOGYM_MAX_GITHUB_BYTES: ${REPOGYM_MAX_GITHUB_BYTES:-31457280}
+      REPOGYM_AI_ENDPOINT: ${REPOGYM_AI_ENDPOINT:-}
+      REPOGYM_AI_MODEL: ${REPOGYM_AI_MODEL:-}
+      REPOGYM_AI_API_KEY: ${REPOGYM_AI_API_KEY:-}
+      REPOGYM_AI_TIMEOUT_SECONDS: ${REPOGYM_AI_TIMEOUT_SECONDS:-30}
+    volumes:
+      - repogym-data:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3).read()"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+    ports:
+      - "${REPOGYM_WEB_BIND:-127.0.0.1}:3000:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    restart: unless-stopped
+
+volumes:
+  repogym-data:

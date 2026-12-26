@@ -1,0 +1,22 @@
+name: Bug report
+description: Report a reproducible RepoGym issue
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Describe the observed behavior and what you expected.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      placeholder: Include sanitized steps, repository type, and relevant settings.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, Python, Node, browser, and Docker versions if relevant. Do not paste keys or private source.
